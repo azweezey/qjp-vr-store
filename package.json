@@ -7,7 +7,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4331 --strictPort",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "rules": "node --experimental-strip-types scripts/rules-check.mjs"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4",

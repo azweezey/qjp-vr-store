@@ -44,12 +44,18 @@ await p.close();
 p = await open('customizer/', true); await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 60000 });
 await p.waitForTimeout(600); await p.screenshot({ path: out + '/cust-default.png' });
 const price0 = await p.textContent('#price');
-await p.click('#metals button[data-k=rose]'); await p.click('#gems button[data-k=ruby]'); await p.fill('#size', '10'); await p.dispatchEvent('#size', 'input'); await p.waitForTimeout(500);
-const price1 = await p.textContent('#price'); await p.screenshot({ path: out + '/cust-rose-ruby.png' });
-// rules: base 900 + rose 50 + ruby 400 + size>=10 extra 40 = 1390 ; default gold/diamond/7 = 900+0+700 = 1600
-ok('price rules (default $1,600, rose+ruby+size10 $1,390)', price0 === '$1,600' && price1 === '$1,390', price0 + ' -> ' + price1);
+await p.selectOption('#f-band', 'wide'); await p.selectOption('#f-setting', 'halo'); await p.selectOption('#f-cut', 'oval'); await p.selectOption('#f-stone', 'sapphire'); await p.selectOption('#f-metal', 'platinum'); await p.selectOption('#f-finish', 'hammered');
+await p.fill('#size', '10'); await p.dispatchEvent('#size', 'input'); await p.waitForTimeout(800);
+const price1 = await p.textContent('#price'), wt1 = await p.textContent('#weight'); await p.screenshot({ path: out + '/cust-platinum-halo.png' });
+// same example as scripts/rules-check.mjs: default 14K classic prong round diamond size 7 = $1,450 (4.8 g); platinum wide halo oval sapphire hammered size 10 = $1,684 (16.9 g)
+ok('price rules (default $1,450, platinum wide halo oval sapphire hammered size 10 = $1,684)', price0 === '$1,450' && price1 === '$1,684' && wt1.includes('16.9'), price0 + ' -> ' + price1 + ' ' + wt1);
+await p.selectOption('#f-setting', 'prong'); await p.selectOption('#f-cut', 'princess'); await p.selectOption('#f-setting', 'halo'); await p.waitForTimeout(300);
+ok('compatibility: princess + halo is auto-corrected', (await p.inputValue('#f-cut')) === 'round' && (await p.textContent('#note')).includes('does not fit'), await p.textContent('#note'));
+ok('halo offers only round + oval', (await p.locator('#f-cut option').allTextContents()).join() === 'Round,Oval');
+await p.selectOption('#f-setting', 'prong'); await p.selectOption('#f-cut', 'round'); await p.selectOption('#f-band', 'classic'); await p.selectOption('#f-metal', 'gold14'); await p.selectOption('#f-finish', 'polished'); await p.selectOption('#f-stone', 'diamond'); await p.fill('#size', '7'); await p.dispatchEvent('#size', 'input');
 const [pop2] = await Promise.all([p.context().waitForEvent('page', { timeout: 8000 }).catch(() => null), p.click('#buy')]);
-ok('customizer Buy opens checkout with options', pop2 && /metal=rose/.test(pop2.url()) && /gem=ruby/.test(pop2.url()), pop2 ? pop2.url() : 'none');
+ok('customizer Buy opens checkout with options + estimate', pop2 && /metal=gold14/.test(pop2.url()) && /setting=prong/.test(pop2.url()) && /price=1450/.test(pop2.url()), pop2 ? pop2.url() : 'none');
+if (pop2) { await pop2.waitForSelector('.order b'); ok('checkout shows the ring options', (await pop2.textContent('.order')).includes('14K yellow gold') && (await pop2.textContent('.order')).includes('$1,450')); await pop2.close(); }
 const btns = await p.locator('.xrbtn').allTextContents(); ok('MR + VR buttons present', btns.length === 2, btns.join(' | '));
 await p.click('.xrbtn >> text=Enter MR'); ok('Enter MR requests immersive-ar', (await p.evaluate(() => window.__xr)).some(x => x.m === 'immersive-ar'));
 // realism: toggle flips look + transmissive gem only in Real mode

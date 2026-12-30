@@ -40,3 +40,7 @@ body.plain { overflow: auto; display: grid; place-items: center; min-height: 100
 .total { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; } #price { font: 400 30px Cinzel, serif; color: var(--gold); }
 .cpanel .fine2 { font-size: 11px; opacity: .6; margin: 6px 0 0; } body.in-xr .cpanel { display: none; } .xrbtns.cx { bottom: auto; top: 56px; }
 .stops #look { width: auto; height: 30px; padding: 0 12px; font: 600 11px Outfit, sans-serif; letter-spacing: 0; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; max-height: 38vh; overflow-y: auto; }
+.fld { display: flex; flex-direction: column; font: 400 11px Cinzel, serif; letter-spacing: .1em; color: var(--gold); }
+.fld select { margin-top: 2px; background: var(--night); color: var(--cream); border: 2px solid var(--gold); border-radius: 10px; padding: 7px 8px; font: 400 14px Outfit, sans-serif; }
+.wt { display: block; font: 400 12px Outfit, sans-serif; color: var(--cream); opacity: .75; } .note { margin: 6px 0 0; font: italic 400 13px 'Playfair Display', serif; color: var(--gold); min-height: 1em; }

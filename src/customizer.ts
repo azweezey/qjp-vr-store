@@ -3,8 +3,10 @@
 import './style.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { loadCatalog, BASE, money, customPrice, checkoutUrl, type Catalog, type Metal, type Gem } from './products';
-import { buildRing, disposeGroup, setGemQuality } from './jewelry';
+import { loadCatalog, BASE, money, checkoutUrl, type Catalog } from './products';
+import { quote, normalize, cutsFor, type RingConfig } from './ringrules';
+import { disposeGroup, setGemQuality } from './jewelry';
+import { buildEngineRing } from './ringbuild';
 import { look, setReal, onLookChange, makeEnvs, contactShadow, type Envs } from './materials';
 import { Panel, drawQR, wrap, GOLD, CREAM } from './ui';
 import { addXrButton, Pointers } from './xr';
@@ -41,64 +43,83 @@ holder.userData.grab = holder;
 
 const controls = new OrbitControls(camera, canvas); controls.target.set(0, 0.9, -0.8); controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 0.25; controls.maxDistance = 1.2; controls.update();
 
-let cat!: Catalog, ring: THREE.Group | null = null, qrMode = false;
-const state = { metal: 'gold' as Metal, gem: 'diamond' as Gem, size: 7 };
-const price = () => customPrice(cat.customizer, state.metal, state.gem, state.size);
-const url = () => checkoutUrl(cat, cat.customizer.sku, { metal: state.metal, gem: state.gem, size: String(state.size), price: String(price()) });
+let cat!: Catalog, ring: THREE.Group | null = null, qrMode = false, note = '';
+const state: RingConfig = { band: 'classic', setting: 'prong', cut: 'round', stone: 'diamond', metal: 'gold14', finish: 'polished', size: 7 };
+const E = () => cat.ringEngine;
+const quoteNow = () => quote(E(), state);
+const url = () => { const q = quoteNow(); return checkoutUrl(cat, E().sku, { ...Object.fromEntries(Object.entries(state).map(([k, v]) => [k, String(v)])), price: String(q.total), weight: String(q.weightG) }); };
+
+// field order shown to the buyer; options for 'cut' depend on the setting (compatibility rules in ringrules.ts)
+type Key = keyof RingConfig;
+const FIELDS: { key: Key; title: string; opts: () => [string, string][] }[] = [
+  { key: 'band', title: 'BAND', opts: () => Object.entries(E().bands).map(([k, v]) => [k, v.label]) },
+  { key: 'setting', title: 'SETTING', opts: () => Object.entries(E().settings).map(([k, v]) => [k, v.label]) },
+  { key: 'cut', title: 'CUT', opts: () => cutsFor(state.setting).map(k => [k, E().cuts[k].label] as [string, string]) },
+  { key: 'stone', title: 'STONE', opts: () => Object.entries(E().stones).map(([k, v]) => [k, v.label]) },
+  { key: 'metal', title: 'METAL', opts: () => Object.entries(E().metals).map(([k, v]) => [k, v.label]) },
+  { key: 'finish', title: 'FINISH', opts: () => Object.entries(E().finishes).map(([k, v]) => [k, v.label]) },
+];
+const sizes = () => { const s = E().sizes, a: number[] = []; for (let v = s.min; v <= s.max + 1e-9; v += s.step) a.push(v); return a; };
 
 function rebuild() {
   if (ring) { holder.remove(ring); disposeGroup(ring); }
-  ring = buildRing(state.metal, state.gem, state.size); ring.position.y = 0.0; setGemQuality(ring, true); holder.add(ring);
+  ring = buildEngineRing(E(), state); setGemQuality(ring, true); holder.add(ring);
 }
 function buy() { if (renderer.xr.isPresenting) { qrMode = true; panel.redraw(); } else window.open(url(), '_blank', 'noopener'); }
-function set<K extends keyof typeof state>(k: K, v: (typeof state)[K]) { state[k] = v; rebuild(); sync(); }
-const sizes = () => { const s = cat.customizer.sizes, a: number[] = []; for (let v = s.min; v <= s.max + 1e-9; v += s.step) a.push(v); return a; };
+function set(k: Key, v: string | number) {
+  const n = normalize({ ...state, [k]: v } as RingConfig); Object.assign(state, n.cfg); note = n.note; rebuild(); sync();
+}
+function step(k: Key, d: number) {
+  if (k === 'size') { const all = sizes(), i = all.indexOf(state.size); set('size', all[Math.max(0, Math.min(all.length - 1, i + d))]); return; }
+  const f = FIELDS.find(x => x.key === k)!, keys = f.opts().map(o => o[0]), i = keys.indexOf(state[k] as string); set(k, keys[(i + d + keys.length) % keys.length]);
+}
+const label = (k: Key) => k === 'size' ? String(state.size) : (FIELDS.find(f => f.key === k)!.opts().find(o => o[0] === state[k]) ?? ['', ''])[1];
 
-// ---- headset panel ----
-const panel = new Panel(0.62, 0.52, 744, (g, p) => {
-  p.background(g, 744, 624); g.textAlign = 'left'; if (!cat) return;
+// ---- headset panel: one stepper row per option ----
+const PW = 744, PH = 930;
+const panel = new Panel(0.66, 0.66 * PH / PW, PW, (g, p) => {
+  p.background(g, PW, PH); g.textAlign = 'left'; if (!cat) return;
   if (qrMode) {
     drawQR(g, url(), 40, 50, 340); g.fillStyle = GOLD; g.font = '400 30px Cinzel'; g.fillText('SCAN TO CHECK OUT', 410, 90);
     g.fillStyle = CREAM; g.font = '400 25px Outfit';
-    wrap(g, cat.customizer.metals[state.metal].label + ', ' + cat.customizer.gems[state.gem].label + ', size ' + state.size + ' · ' + money(price()) + '. Pay on your phone; nothing is charged here.', 290).forEach((l, i) => g.fillText(l, 410, 140 + i * 32));
+    wrap(g, FIELDS.map(f => label(f.key)).join(', ') + ', size ' + state.size + ' · est. ' + money(quoteNow().total) + '. Pay on your phone; nothing is charged here.', 290).forEach((l, i) => g.fillText(l, 410, 140 + i * 32));
     p.button(410, 500, 290, 80, 'Back', () => { qrMode = false; panel.redraw(); }); return;
   }
-  const row = (title: string, y: number, names: string[], on: string[], act: (i: number) => void) => {
-    g.fillStyle = GOLD; g.font = '400 24px Cinzel'; g.fillText(title, 36, y);
-    const w = (744 - 72 - (names.length - 1) * 10) / names.length;
-    names.forEach((n, i) => p.button(36 + i * (w + 10), y + 12, w, 66, n, () => act(i), { active: on[i] === 'x', size: 24 }));
-  };
-  const ms = Object.keys(cat.customizer.metals) as Metal[], gs = Object.keys(cat.customizer.gems) as Gem[];
-  row('METAL', 54, ms.map(m => cat.customizer.metals[m].label.replace('Sterling ', '')), ms.map(m => m === state.metal ? 'x' : ''), i => set('metal', ms[i]));
-  row('STONE', 164, gs.map(m => cat.customizer.gems[m].label), gs.map(m => m === state.gem ? 'x' : ''), i => set('gem', gs[i]));
-  g.fillStyle = GOLD; g.font = '400 24px Cinzel'; g.fillText('SIZE', 36, 274);
-  const all = sizes(), idx = all.indexOf(state.size);
-  p.button(36, 286, 110, 66, '−', () => set('size', all[Math.max(0, idx - 1)]), { enabled: idx > 0, size: 40 });
-  g.fillStyle = CREAM; g.font = '400 40px Cinzel'; g.textAlign = 'center'; g.fillText(String(state.size), 372, 322); g.textAlign = 'left';
-  p.button(598, 286, 110, 66, '+', () => set('size', all[Math.min(all.length - 1, idx + 1)]), { enabled: idx < all.length - 1, size: 40 });
-  g.fillStyle = GOLD; g.font = '400 84px Cinzel'; g.fillText(money(price()), 36, 458);
-  p.button(440, 400, 268, 100, 'Buy', buy, { active: true, size: 44 });
-  p.button(36, 490, 330, 56, look.real ? 'Realistic: ON' : 'Basic look', () => setReal(!look.real), { active: look.real, size: 22 });
-  g.fillStyle = 'rgba(245,240,232,.6)'; g.font = '400 20px Outfit'; g.fillText('Placeholder prices. No charge.', 36, 590);
+  const rows: Key[] = [...FIELDS.map(f => f.key), 'size'];
+  rows.forEach((k, i) => {
+    const y = 28 + i * 84, title = k === 'size' ? 'SIZE' : FIELDS.find(f => f.key === k)!.title;
+    g.textAlign = 'left'; g.fillStyle = GOLD; g.font = '400 22px Cinzel'; g.textBaseline = 'middle'; g.fillText(title, 36, y + 33);
+    p.button(190, y, 86, 66, '◀', () => step(k, -1), { size: 30 });
+    g.textAlign = 'center'; g.fillStyle = CREAM; g.font = '400 30px Outfit'; g.textBaseline = 'middle'; g.fillText(label(k), 476, y + 35);
+    p.button(676 - 86 + 38, y, 86, 66, '▶', () => step(k, 1), { size: 30 });
+  });
+  const q = quoteNow(); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillStyle = GOLD; g.font = '400 80px Cinzel'; g.fillText(money(q.total), 36, 700);
+  g.fillStyle = CREAM; g.font = '400 26px Outfit'; g.fillText('about ' + q.weightG + ' g of metal · estimate', 36, 745);
+  if (note) { g.fillStyle = '#f5c56b'; g.font = 'italic 400 22px "Playfair Display"'; wrap(g, note, 650).slice(0, 2).forEach((l, i) => g.fillText(l, 36, 785 + i * 26)); }
+  p.button(470, 628, 238, 100, 'Buy', buy, { active: true, size: 44 });
+  p.button(36, 836, 330, 56, look.real ? 'Realistic: ON' : 'Basic look', () => setReal(!look.real), { active: look.real, size: 22 });
+  g.fillStyle = 'rgba(245,240,232,.6)'; g.font = '400 19px Outfit'; g.fillText('Placeholder prices and weights. No charge.', 390, 868);
 });
-panel.mesh.position.set(0.55, 1.2, -0.7); panel.mesh.rotation.y = -0.5; scene.add(panel.mesh);
+panel.mesh.position.set(0.62, 1.22, -0.72); panel.mesh.rotation.y = -0.5; scene.add(panel.mesh);
 
-// ---- DOM controls ----
-function opts(id: string, entries: [string, string][], cur: () => string, pick: (k: string) => void) {
-  const box = $(id); box.innerHTML = '';
-  for (const [k, label] of entries) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.k = k; b.onclick = () => pick(k); box.append(b); }
-  return () => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b as HTMLButtonElement).dataset.k === cur()));
-}
+// ---- DOM controls (phone / desktop): one select per field + a size slider ----
 let syncDom: () => void = () => {};
 function sync() { syncDom(); panel.redraw(); }
 function initDom() {
   const lk = $('look'); const lsync = () => { lk.textContent = look.real ? 'Realistic: on' : 'Realistic: off'; lk.classList.toggle('ghost', !look.real); };
   lk.onclick = () => setReal(!look.real); onLookChange(() => { lsync(); applyLook(); sync(); }); lsync();
-  const a = opts('metals', Object.entries(cat.customizer.metals).map(([k, v]) => [k, v.label]), () => state.metal, k => set('metal', k as Metal));
-  const b = opts('gems', Object.entries(cat.customizer.gems).map(([k, v]) => [k, v.label]), () => state.gem, k => set('gem', k as Gem));
-  const sz = $('size') as HTMLInputElement, s = cat.customizer.sizes; sz.min = String(s.min); sz.max = String(s.max); sz.step = String(s.step); sz.value = String(state.size);
-  sz.oninput = () => set('size', Number(sz.value));
-  syncDom = () => { a(); b(); $('sizeval').textContent = String(state.size); sz.value = String(state.size); $('price').textContent = money(price()); };
+  const host = $('fields'); host.innerHTML = '';
+  const sels = FIELDS.map(f => {
+    const wrapEl = document.createElement('label'); wrapEl.className = 'fld'; const t = document.createElement('span'); t.textContent = f.title.charAt(0) + f.title.slice(1).toLowerCase();
+    const sel = document.createElement('select'); sel.id = 'f-' + f.key; sel.onchange = () => set(f.key, sel.value); wrapEl.append(t, sel); host.append(wrapEl); return { f, sel };
+  });
+  const sz = $('size') as HTMLInputElement, s = E().sizes; sz.min = String(s.min); sz.max = String(s.max); sz.step = String(s.step); sz.oninput = () => set('size', Number(sz.value));
+  syncDom = () => {
+    for (const { f, sel } of sels) { const o = f.opts(); sel.innerHTML = ''; for (const [k, l] of o) { const op = document.createElement('option'); op.value = k; op.textContent = l; sel.append(op); } sel.value = state[f.key] as string; }
+    $('sizeval').textContent = String(state.size); sz.value = String(state.size);
+    const q = quoteNow(); $('price').textContent = money(q.total); $('weight').textContent = '≈ ' + q.weightG + ' g · estimate'; $('note').textContent = note;
+  };
   $('buy').onclick = buy;
 }
 
@@ -114,7 +135,7 @@ function frame() {
   pointers.update(); renderer.render(scene, camera);
 }
 async function boot() {
-  cat = await loadCatalog(); envs = await makeEnvs(renderer, BASE); applyLook(); state.size = cat.customizer.sizes.default;
+  cat = await loadCatalog(); envs = await makeEnvs(renderer, BASE); applyLook(); state.size = cat.ringEngine.sizes.default;
   pointers = new Pointers(renderer, scene, camera, rig, canvas); pointers.targets = [holder, panel.mesh];
   initDom(); rebuild(); sync();
   const host = $('xrbtns');
@@ -123,6 +144,6 @@ async function boot() {
   await addXrButton(renderer, 'immersive-ar', 'Enter MR (Quest 3)', host, start(true), end);
   await addXrButton(renderer, 'immersive-vr', 'Enter VR', host, start(false), end);
   renderer.setAnimationLoop(frame); document.body.classList.add('ready');
-  W.__cust = { camera, controls, look, setReal, state, price, url, set, panel, renderer, get ring() { return ring; } };
+  W.__cust = { camera, controls, look, setReal, state, quote: quoteNow, url, set, step, panel, renderer, get ring() { return ring; } };
 }
 boot().catch(e => { console.error(e); W.__showError?.('Could not start the customizer.', (e && (e as Error).stack) || String(e)); });
