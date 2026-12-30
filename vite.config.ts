@@ -10,6 +10,7 @@ export default defineConfig({
       main: resolve(__dirname, 'index.html'),
       store: resolve(__dirname, 'store/index.html'),
       customizer: resolve(__dirname, 'customizer/index.html'),
+      chain: resolve(__dirname, 'chain/index.html'),
       checkout: resolve(__dirname, 'checkout/index.html'),
     } },
   },

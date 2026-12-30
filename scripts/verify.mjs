@@ -18,7 +18,7 @@ async function open(path, stub) {
   return page;
 }
 // landing + checkout
-let p = await open(''); ok('landing links', (await p.locator('a.btn').count()) === 2); await p.close();
+let p = await open(''); ok('landing links', (await p.locator('a.btn').count()) === 3); await p.close();
 p = await open('checkout/?sku=QJP-R-001'); await p.waitForSelector('.order b'); ok('checkout shows item', (await p.textContent('.order')).includes('Placeholder Solitaire')); await p.close();
 // store
 p = await open('store/', true); await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 60000 });
@@ -62,6 +62,37 @@ await p.click('.xrbtn >> text=Enter MR'); ok('Enter MR requests immersive-ar', (
 const lk = await p.evaluate(async () => { const a = __cust.look.real, tx = () => { let t = 0; __cust.ring.traverse(o => { if (o.name === 'gem') t = o.material.transmission; }); return t; }; const real = tx(); __cust.setReal(false); const b = __cust.look.real, basic = tx(); __cust.setReal(true); return { a, b, real, basic }; });
 ok('customizer realism toggle (real: glass gem, basic: opaque gem)', lk.a === true && lk.b === false && lk.real === 1 && lk.basic === 0, JSON.stringify(lk));
 await p.click('#look'); ok('DOM toggle button flips look', (await p.evaluate(() => __cust.look.real)) === false && (await p.textContent('#look')).includes('off'));
+await p.close();
+// chain generator
+p = await open('chain/', true); await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 60000 });
+await p.waitForTimeout(800); await p.screenshot({ path: out + '/chain-default.png' });
+const cs = await p.evaluate(() => { const b = __chain.built; const r = __chain.renderer.info.render; return { links: b.links.count, tris: b.triangles, calls: r.calls, price: __chain.quote().total }; });
+ok('chain default: 93 links as one instanced mesh, $2,024 (hand calc)', cs.links === 93 && cs.price === 2024, JSON.stringify(cs));
+const cp0 = await p.textContent('#price'); ok('chain DOM price shows $2,024', cp0 === '$2,024', cp0);
+await p.selectOption('#f-metal', 'platinum'); await p.selectOption('#f-build', 'solid'); await p.selectOption('#f-finish', 'hammered');
+await p.fill('#len', '24'); await p.dispatchEvent('#len', 'input'); await p.fill('#wid', '10'); await p.dispatchEvent('#wid', 'input'); await p.waitForTimeout(800);
+const cp1 = await p.textContent('#price'), cw1 = await p.textContent('#weight'); await p.screenshot({ path: out + '/chain-platinum.png' });
+ok('chain price rules (platinum solid hammered 10 mm 24 in = $14,469, 279.6 g)', cp1 === '$14,469' && cw1.includes('279.6'), cp1 + ' ' + cw1);
+await p.fill('#wid', '4'); await p.dispatchEvent('#wid', 'input'); await p.selectOption('#f-build', 'hollow'); await p.waitForTimeout(300);
+ok('chain compatibility: hollow under 5 mm falls back to solid with a note', (await p.inputValue('#f-build')) === 'solid' && (await p.textContent('#note')).includes('too thin'), await p.textContent('#note'));
+await p.fill('#wid', '12'); await p.dispatchEvent('#wid', 'input'); await p.fill('#len', '16'); await p.dispatchEvent('#len', 'input'); await p.waitForTimeout(300);
+ok('chain compatibility: 12 mm at 16 in is raised to 18 in', (await p.textContent('#lenval')).includes('18'), await p.textContent('#note'));
+const cs2 = await p.evaluate(() => ({ links: __chain.built.links.count, tris: __chain.built.triangles, calls: __chain.renderer.info.render.calls })); console.log('chain stats (12 mm, 18 in):', JSON.stringify(cs2));
+await p.fill('#wid', '3'); await p.dispatchEvent('#wid', 'input'); await p.fill('#len', '30'); await p.dispatchEvent('#len', 'input'); await p.waitForTimeout(500);
+const cs3 = await p.evaluate(() => ({ links: __chain.built.links.count, tris: __chain.built.triangles, calls: __chain.renderer.info.render.calls })); console.log('chain stats (3 mm, 30 in = most links):', JSON.stringify(cs3)); await p.screenshot({ path: out + '/chain-thin-long.png' });
+ok('chain: worst case is one instanced mesh', cs3.links > 150, JSON.stringify(cs3));
+await p.fill('#wid', '6'); await p.dispatchEvent('#wid', 'input'); await p.fill('#len', '20'); await p.dispatchEvent('#len', 'input'); await p.selectOption('#f-metal', 'gold14'); await p.selectOption('#f-finish', 'polished'); await p.selectOption('#f-build', 'hollow'); await p.waitForTimeout(300);
+const [pop3] = await Promise.all([p.context().waitForEvent('page', { timeout: 8000 }).catch(() => null), p.click('#buy')]);
+ok('chain Buy opens checkout with options + estimate', pop3 && /sku=QJP-CUSTOM-CHAIN-V1/.test(pop3.url()) && /price=2024/.test(pop3.url()), pop3 ? pop3.url() : 'none');
+if (pop3) { await pop3.waitForSelector('.order b'); const t = await pop3.textContent('.order'); ok('checkout shows the chain options', t.includes('20 in') && t.includes('14K yellow gold') && t.includes('$2,024'), t); await pop3.close(); }
+ok('chain MR + VR buttons', (await p.locator('.xrbtn').count()) === 2);
+await p.click('.xrbtn >> text=Enter MR'); ok('chain Enter MR requests immersive-ar', (await p.evaluate(() => window.__xr)).some(x => x.m === 'immersive-ar'));
+const clk = await p.evaluate(() => { const tx = () => __chain.built.links.material.roughnessMap ? 'brushed' : 'plain'; const a = tx(); __chain.setReal(false); const b = tx(); __chain.setReal(true); return { a, b, real: __chain.look.real }; });
+ok('chain realism toggle flips the metal (brushed vs plain)', clk.a === 'brushed' && clk.b === 'plain' && clk.real === true, JSON.stringify(clk));
+await p.click('#look'); ok('chain DOM toggle flips look', (await p.evaluate(() => __chain.look.real)) === false);
+// VR panel: step through the panel API the same way the controller does
+await p.evaluate(() => { __chain.setReal(true); __chain.step('lengthIn', 1); __chain.step('metal', 1); }); await p.waitForTimeout(200);
+ok('chain stepper (VR panel path) changes length and metal', (await p.evaluate(() => __chain.state.lengthIn === 21 && __chain.state.metal === 'gold18')));
 await p.close();
 ok('no console/page errors', rep.errors.length === 0, rep.errors.join(' || '));
 ok('no failed requests', rep.failed.length === 0, rep.failed.join(' || '));

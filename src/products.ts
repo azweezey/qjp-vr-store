@@ -1,4 +1,5 @@
 import type { RingEngine } from './ringrules';
+import type { ChainEngine } from './chainrules';
 // One products.json drives the store room, the customizer and the checkout page.
 export type Metal = 'gold' | 'rose' | 'silver';
 export type Gem = 'diamond' | 'sapphire' | 'ruby' | 'emerald';
@@ -6,7 +7,7 @@ export type Kind = 'ring' | 'pendant' | 'studs' | 'bangle';
 export interface Product { sku: string; name: string; price: number; stock: number; case: string; type: Kind; metal: Metal; gem: Gem; blurb: string }
 export interface Option { label: string; delta: number }
 export interface Custom { sku: string; title: string; base: number; metals: Record<Metal, Option>; gems: Record<Gem, Option>; sizes: { min: number; max: number; step: number; default: number; extraFrom: number; extra: number } }
-export interface Catalog { ringEngine: RingEngine; store: string; currency: string; checkoutPage: string; products: Product[]; cases: { id: string; title: string }[]; customizer: Custom }
+export interface Catalog { ringEngine: RingEngine; chainEngine: ChainEngine; store: string; currency: string; checkoutPage: string; products: Product[]; cases: { id: string; title: string }[]; customizer: Custom }
 
 export const BASE = import.meta.env.BASE_URL;
 
