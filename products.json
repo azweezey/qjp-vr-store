@@ -330,5 +330,106 @@
         "fee": 45
       }
     }
+  },
+  "chainEngine": {
+    "_note": "PLACEHOLDER estimates for the Cuban chain generator. Metal $/g is NOT live spot. Weight comes from an idealised link model (wire cross-section x link centreline x link count), not from the visual mesh. Nothing here is a manufacturing quote.",
+    "sku": "QJP-CUSTOM-CHAIN-V1",
+    "title": "Custom Cuban chain",
+    "metalMarkup": 1.5,
+    "length": {
+      "min": 16,
+      "max": 30,
+      "step": 1,
+      "default": 20
+    },
+    "width": {
+      "min": 3,
+      "max": 12,
+      "step": 0.5,
+      "default": 6
+    },
+    "link": {
+      "lengthPerWidth": 1.55,
+      "wirePerWidth": 0.32,
+      "flatten": 0.8
+    },
+    "claspVolumeCm3": 0.06,
+    "construction": {
+      "solid": {
+        "label": "Solid",
+        "fill": 1.0,
+        "laborPerLink": 0.9
+      },
+      "hollow": {
+        "label": "Hollow",
+        "fill": 0.3,
+        "laborPerLink": 0.6
+      }
+    },
+    "rules": {
+      "hollowMinWidthMm": 5,
+      "wideMinWidthMm": 10,
+      "wideMinLengthIn": 18
+    },
+    "laborBase": 60,
+    "claspFee": 45,
+    "metals": {
+      "gold10": {
+        "label": "10K yellow gold",
+        "look": "gold10",
+        "densityGcm3": 11.6,
+        "perGram": 54
+      },
+      "gold14": {
+        "label": "14K yellow gold",
+        "look": "gold14",
+        "densityGcm3": 13.1,
+        "perGram": 76
+      },
+      "gold18": {
+        "label": "18K yellow gold",
+        "look": "gold18",
+        "densityGcm3": 15.5,
+        "perGram": 98
+      },
+      "white14": {
+        "label": "14K white gold",
+        "look": "white",
+        "densityGcm3": 13.3,
+        "perGram": 78
+      },
+      "rose14": {
+        "label": "14K rose gold",
+        "look": "rose",
+        "densityGcm3": 13.2,
+        "perGram": 76
+      },
+      "sterling": {
+        "label": "Sterling silver",
+        "look": "sterling",
+        "densityGcm3": 10.36,
+        "perGram": 1.2
+      },
+      "platinum": {
+        "label": "Platinum",
+        "look": "platinum",
+        "densityGcm3": 21.4,
+        "perGram": 34
+      }
+    },
+    "finishes": {
+      "polished": {
+        "label": "Polished",
+        "fee": 0
+      },
+      "matte": {
+        "label": "Matte",
+        "fee": 15
+      },
+      "hammered": {
+        "label": "Hammered",
+        "fee": 45
+      }
+    }
   }
 }
