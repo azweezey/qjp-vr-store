@@ -1,0 +1,41 @@
+{
+  "_note": "PLACEHOLDER catalog. Names, prices and stock are made up until Josh sets the real ones. The store room and the customizer both read this one file.",
+  "store": "Quality Jewelry Plus",
+  "currency": "USD",
+  "checkoutPage": "checkout/",
+  "products": [
+    { "sku": "QJP-R-001", "name": "Placeholder Solitaire", "price": 1200, "stock": 1, "case": "rings", "type": "ring", "metal": "gold", "gem": "diamond", "blurb": "Yellow gold, round stone." },
+    { "sku": "QJP-R-002", "name": "Placeholder Sapphire Ring", "price": 480, "stock": 3, "case": "rings", "type": "ring", "metal": "silver", "gem": "sapphire", "blurb": "Sterling silver, blue stone." },
+    { "sku": "QJP-R-003", "name": "Placeholder Ruby Ring", "price": 760, "stock": 1, "case": "rings", "type": "ring", "metal": "rose", "gem": "ruby", "blurb": "Rose gold, red stone." },
+    { "sku": "QJP-R-004", "name": "Placeholder Emerald Ring", "price": 940, "stock": 2, "case": "rings", "type": "ring", "metal": "gold", "gem": "emerald", "blurb": "Yellow gold, green stone." },
+    { "sku": "QJP-N-001", "name": "Placeholder Ruby Pendant", "price": 540, "stock": 2, "case": "necklaces", "type": "pendant", "metal": "gold", "gem": "ruby", "blurb": "Gold chain, drop pendant." },
+    { "sku": "QJP-N-002", "name": "Placeholder Diamond Pendant", "price": 690, "stock": 1, "case": "necklaces", "type": "pendant", "metal": "silver", "gem": "diamond", "blurb": "Silver chain, drop pendant." },
+    { "sku": "QJP-N-003", "name": "Placeholder Sapphire Pendant", "price": 410, "stock": 4, "case": "necklaces", "type": "pendant", "metal": "rose", "gem": "sapphire", "blurb": "Rose gold chain, drop pendant." },
+    { "sku": "QJP-E-001", "name": "Placeholder Diamond Studs", "price": 380, "stock": 5, "case": "earrings", "type": "studs", "metal": "silver", "gem": "diamond", "blurb": "Pair of studs." },
+    { "sku": "QJP-E-002", "name": "Placeholder Emerald Studs", "price": 620, "stock": 2, "case": "earrings", "type": "studs", "metal": "gold", "gem": "emerald", "blurb": "Pair of studs." },
+    { "sku": "QJP-B-001", "name": "Placeholder Gold Bangle", "price": 880, "stock": 1, "case": "earrings", "type": "bangle", "metal": "gold", "gem": "diamond", "blurb": "Bangle with small stones." },
+    { "sku": "QJP-B-002", "name": "Placeholder Silver Bangle", "price": 360, "stock": 3, "case": "earrings", "type": "bangle", "metal": "silver", "gem": "sapphire", "blurb": "Bangle with small stones." }
+  ],
+  "cases": [
+    { "id": "rings", "title": "Rings" },
+    { "id": "necklaces", "title": "Necklaces" },
+    { "id": "earrings", "title": "Earrings & bangles" }
+  ],
+  "customizer": {
+    "sku": "QJP-CUSTOM-RING",
+    "title": "Custom solitaire ring",
+    "base": 900,
+    "metals": {
+      "gold": { "label": "Yellow gold", "delta": 0 },
+      "rose": { "label": "Rose gold", "delta": 50 },
+      "silver": { "label": "Sterling silver", "delta": -600 }
+    },
+    "gems": {
+      "diamond": { "label": "Diamond", "delta": 700 },
+      "sapphire": { "label": "Sapphire", "delta": 350 },
+      "ruby": { "label": "Ruby", "delta": 400 },
+      "emerald": { "label": "Emerald", "delta": 380 }
+    },
+    "sizes": { "min": 4, "max": 12, "step": 0.5, "default": 7, "extraFrom": 10, "extra": 40 }
+  }
+}
