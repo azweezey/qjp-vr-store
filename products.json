@@ -4,38 +4,331 @@
   "currency": "USD",
   "checkoutPage": "checkout/",
   "products": [
-    { "sku": "QJP-R-001", "name": "Placeholder Solitaire", "price": 1200, "stock": 1, "case": "rings", "type": "ring", "metal": "gold", "gem": "diamond", "blurb": "Yellow gold, round stone." },
-    { "sku": "QJP-R-002", "name": "Placeholder Sapphire Ring", "price": 480, "stock": 3, "case": "rings", "type": "ring", "metal": "silver", "gem": "sapphire", "blurb": "Sterling silver, blue stone." },
-    { "sku": "QJP-R-003", "name": "Placeholder Ruby Ring", "price": 760, "stock": 1, "case": "rings", "type": "ring", "metal": "rose", "gem": "ruby", "blurb": "Rose gold, red stone." },
-    { "sku": "QJP-R-004", "name": "Placeholder Emerald Ring", "price": 940, "stock": 2, "case": "rings", "type": "ring", "metal": "gold", "gem": "emerald", "blurb": "Yellow gold, green stone." },
-    { "sku": "QJP-N-001", "name": "Placeholder Ruby Pendant", "price": 540, "stock": 2, "case": "necklaces", "type": "pendant", "metal": "gold", "gem": "ruby", "blurb": "Gold chain, drop pendant." },
-    { "sku": "QJP-N-002", "name": "Placeholder Diamond Pendant", "price": 690, "stock": 1, "case": "necklaces", "type": "pendant", "metal": "silver", "gem": "diamond", "blurb": "Silver chain, drop pendant." },
-    { "sku": "QJP-N-003", "name": "Placeholder Sapphire Pendant", "price": 410, "stock": 4, "case": "necklaces", "type": "pendant", "metal": "rose", "gem": "sapphire", "blurb": "Rose gold chain, drop pendant." },
-    { "sku": "QJP-E-001", "name": "Placeholder Diamond Studs", "price": 380, "stock": 5, "case": "earrings", "type": "studs", "metal": "silver", "gem": "diamond", "blurb": "Pair of studs." },
-    { "sku": "QJP-E-002", "name": "Placeholder Emerald Studs", "price": 620, "stock": 2, "case": "earrings", "type": "studs", "metal": "gold", "gem": "emerald", "blurb": "Pair of studs." },
-    { "sku": "QJP-B-001", "name": "Placeholder Gold Bangle", "price": 880, "stock": 1, "case": "earrings", "type": "bangle", "metal": "gold", "gem": "diamond", "blurb": "Bangle with small stones." },
-    { "sku": "QJP-B-002", "name": "Placeholder Silver Bangle", "price": 360, "stock": 3, "case": "earrings", "type": "bangle", "metal": "silver", "gem": "sapphire", "blurb": "Bangle with small stones." }
+    {
+      "sku": "QJP-R-001",
+      "name": "Placeholder Solitaire",
+      "price": 1200,
+      "stock": 1,
+      "case": "rings",
+      "type": "ring",
+      "metal": "gold",
+      "gem": "diamond",
+      "blurb": "Yellow gold, round stone."
+    },
+    {
+      "sku": "QJP-R-002",
+      "name": "Placeholder Sapphire Ring",
+      "price": 480,
+      "stock": 3,
+      "case": "rings",
+      "type": "ring",
+      "metal": "silver",
+      "gem": "sapphire",
+      "blurb": "Sterling silver, blue stone."
+    },
+    {
+      "sku": "QJP-R-003",
+      "name": "Placeholder Ruby Ring",
+      "price": 760,
+      "stock": 1,
+      "case": "rings",
+      "type": "ring",
+      "metal": "rose",
+      "gem": "ruby",
+      "blurb": "Rose gold, red stone."
+    },
+    {
+      "sku": "QJP-R-004",
+      "name": "Placeholder Emerald Ring",
+      "price": 940,
+      "stock": 2,
+      "case": "rings",
+      "type": "ring",
+      "metal": "gold",
+      "gem": "emerald",
+      "blurb": "Yellow gold, green stone."
+    },
+    {
+      "sku": "QJP-N-001",
+      "name": "Placeholder Ruby Pendant",
+      "price": 540,
+      "stock": 2,
+      "case": "necklaces",
+      "type": "pendant",
+      "metal": "gold",
+      "gem": "ruby",
+      "blurb": "Gold chain, drop pendant."
+    },
+    {
+      "sku": "QJP-N-002",
+      "name": "Placeholder Diamond Pendant",
+      "price": 690,
+      "stock": 1,
+      "case": "necklaces",
+      "type": "pendant",
+      "metal": "silver",
+      "gem": "diamond",
+      "blurb": "Silver chain, drop pendant."
+    },
+    {
+      "sku": "QJP-N-003",
+      "name": "Placeholder Sapphire Pendant",
+      "price": 410,
+      "stock": 4,
+      "case": "necklaces",
+      "type": "pendant",
+      "metal": "rose",
+      "gem": "sapphire",
+      "blurb": "Rose gold chain, drop pendant."
+    },
+    {
+      "sku": "QJP-E-001",
+      "name": "Placeholder Diamond Studs",
+      "price": 380,
+      "stock": 5,
+      "case": "earrings",
+      "type": "studs",
+      "metal": "silver",
+      "gem": "diamond",
+      "blurb": "Pair of studs."
+    },
+    {
+      "sku": "QJP-E-002",
+      "name": "Placeholder Emerald Studs",
+      "price": 620,
+      "stock": 2,
+      "case": "earrings",
+      "type": "studs",
+      "metal": "gold",
+      "gem": "emerald",
+      "blurb": "Pair of studs."
+    },
+    {
+      "sku": "QJP-B-001",
+      "name": "Placeholder Gold Bangle",
+      "price": 880,
+      "stock": 1,
+      "case": "earrings",
+      "type": "bangle",
+      "metal": "gold",
+      "gem": "diamond",
+      "blurb": "Bangle with small stones."
+    },
+    {
+      "sku": "QJP-B-002",
+      "name": "Placeholder Silver Bangle",
+      "price": 360,
+      "stock": 3,
+      "case": "earrings",
+      "type": "bangle",
+      "metal": "silver",
+      "gem": "sapphire",
+      "blurb": "Bangle with small stones."
+    }
   ],
   "cases": [
-    { "id": "rings", "title": "Rings" },
-    { "id": "necklaces", "title": "Necklaces" },
-    { "id": "earrings", "title": "Earrings & bangles" }
+    {
+      "id": "rings",
+      "title": "Rings"
+    },
+    {
+      "id": "necklaces",
+      "title": "Necklaces"
+    },
+    {
+      "id": "earrings",
+      "title": "Earrings & bangles"
+    }
   ],
   "customizer": {
     "sku": "QJP-CUSTOM-RING",
     "title": "Custom solitaire ring",
     "base": 900,
     "metals": {
-      "gold": { "label": "Yellow gold", "delta": 0 },
-      "rose": { "label": "Rose gold", "delta": 50 },
-      "silver": { "label": "Sterling silver", "delta": -600 }
+      "gold": {
+        "label": "Yellow gold",
+        "delta": 0
+      },
+      "rose": {
+        "label": "Rose gold",
+        "delta": 50
+      },
+      "silver": {
+        "label": "Sterling silver",
+        "delta": -600
+      }
     },
     "gems": {
-      "diamond": { "label": "Diamond", "delta": 700 },
-      "sapphire": { "label": "Sapphire", "delta": 350 },
-      "ruby": { "label": "Ruby", "delta": 400 },
-      "emerald": { "label": "Emerald", "delta": 380 }
+      "diamond": {
+        "label": "Diamond",
+        "delta": 700
+      },
+      "sapphire": {
+        "label": "Sapphire",
+        "delta": 350
+      },
+      "ruby": {
+        "label": "Ruby",
+        "delta": 400
+      },
+      "emerald": {
+        "label": "Emerald",
+        "delta": 380
+      }
     },
-    "sizes": { "min": 4, "max": 12, "step": 0.5, "default": 7, "extraFrom": 10, "extra": 40 }
+    "sizes": {
+      "min": 4,
+      "max": 12,
+      "step": 0.5,
+      "default": 7,
+      "extraFrom": 10,
+      "extra": 40
+    }
+  },
+  "ringEngine": {
+    "_note": "PLACEHOLDER estimates for the parametric ring engine. Metal $/g is NOT live spot. Weights come from an idealised volume model, not from the visual mesh. Nothing here is a manufacturing quote.",
+    "sku": "QJP-CUSTOM-RING-V2",
+    "title": "Custom ring",
+    "metalMarkup": 1.5,
+    "stoneNominalMm": 6.5,
+    "sizes": {
+      "min": 4,
+      "max": 12,
+      "step": 0.5,
+      "default": 7,
+      "extraFrom": 10,
+      "extra": 40
+    },
+    "bands": {
+      "slim": {
+        "label": "Slim 2 mm",
+        "widthMm": 2,
+        "thickMm": 1.5,
+        "labor": 60
+      },
+      "classic": {
+        "label": "Classic 3 mm",
+        "widthMm": 3,
+        "thickMm": 1.8,
+        "labor": 80
+      },
+      "wide": {
+        "label": "Wide 5 mm",
+        "widthMm": 5,
+        "thickMm": 2,
+        "labor": 110
+      }
+    },
+    "settings": {
+      "prong": {
+        "label": "4-prong",
+        "volumeCm3": 0.06,
+        "labor": 120
+      },
+      "bezel": {
+        "label": "Bezel",
+        "volumeCm3": 0.11,
+        "labor": 160
+      },
+      "halo": {
+        "label": "Halo",
+        "volumeCm3": 0.14,
+        "labor": 260
+      }
+    },
+    "cuts": {
+      "round": {
+        "label": "Round",
+        "priceFactor": 1
+      },
+      "princess": {
+        "label": "Princess",
+        "priceFactor": 0.9
+      },
+      "oval": {
+        "label": "Oval",
+        "priceFactor": 1.05
+      },
+      "emerald": {
+        "label": "Emerald",
+        "priceFactor": 1.1
+      }
+    },
+    "stones": {
+      "diamond": {
+        "label": "Diamond",
+        "price": 700
+      },
+      "sapphire": {
+        "label": "Sapphire",
+        "price": 350
+      },
+      "ruby": {
+        "label": "Ruby",
+        "price": 400
+      },
+      "emerald": {
+        "label": "Emerald",
+        "price": 380
+      }
+    },
+    "metals": {
+      "gold10": {
+        "label": "10K yellow gold",
+        "look": "gold10",
+        "densityGcm3": 11.6,
+        "perGram": 54
+      },
+      "gold14": {
+        "label": "14K yellow gold",
+        "look": "gold14",
+        "densityGcm3": 13.1,
+        "perGram": 76
+      },
+      "gold18": {
+        "label": "18K yellow gold",
+        "look": "gold18",
+        "densityGcm3": 15.5,
+        "perGram": 98
+      },
+      "white14": {
+        "label": "14K white gold",
+        "look": "white",
+        "densityGcm3": 13.3,
+        "perGram": 78
+      },
+      "rose14": {
+        "label": "14K rose gold",
+        "look": "rose",
+        "densityGcm3": 13.2,
+        "perGram": 76
+      },
+      "sterling": {
+        "label": "Sterling silver",
+        "look": "sterling",
+        "densityGcm3": 10.36,
+        "perGram": 1.2
+      },
+      "platinum": {
+        "label": "Platinum",
+        "look": "platinum",
+        "densityGcm3": 21.4,
+        "perGram": 34
+      }
+    },
+    "finishes": {
+      "polished": {
+        "label": "Polished",
+        "fee": 0
+      },
+      "matte": {
+        "label": "Matte",
+        "fee": 20
+      },
+      "hammered": {
+        "label": "Hammered",
+        "fee": 45
+      }
+    }
   }
 }
