@@ -2,9 +2,9 @@
 // squeeze to pick it up. Buy shows a QR code in the headset (checkout happens on your phone) and opens the checkout page elsewhere.
 import './style.css';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { loadCatalog, money, checkoutUrl, BASE, type Catalog, type Product } from './products';
-import { buildPiece } from './jewelry';
+import { buildPiece, setGemQuality } from './jewelry';
+import { look, setReal, onLookChange, makeEnvs, contactShadow, type Envs } from './materials';
 import { Panel, drawQR, textTexture, wrap, fontsReady, GOLD, CREAM } from './ui';
 import { addXrButton, Pointers } from './xr';
 
@@ -19,7 +19,12 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.xr.setFoveation(1); renderer.xr.setFramebufferScaleFactor(0.9);
 
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#050814'); scene.fog = new THREE.Fog('#050814', 9, 22);
-const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55; pm.dispose();
+let envs: Envs | null = null; const spots: THREE.Object3D[] = [], shadows: THREE.Object3D[] = [], pointFill: THREE.Object3D[] = [];
+function applyLook() {
+  scene.environment = envs ? (look.real ? envs.hdri : envs.basic) : null; scene.environmentIntensity = look.real ? 0.7 : 0.55;
+  spots.forEach(s => s.visible = look.real); shadows.forEach(s => s.visible = look.real); pointFill.forEach(s => s.visible = !look.real);
+  items.forEach(it => { it.hq = false; setGemQuality(it.piece, false); });
+}
 scene.add(new THREE.HemisphereLight('#fff3e2', '#1a140f', 0.9));
 const rig = new THREE.Group(); scene.add(rig);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 60); camera.position.set(0, 1.6, 0); rig.add(camera);
@@ -58,7 +63,7 @@ function buildRoom() {
 
 // ---------- cases + pieces ----------
 const CASE_X: Record<string, number> = { rings: -3.4, necklaces: 0, earrings: 3.4 }, CASE_Z = -4.2, TOP = 0.82;
-interface Item { p: Product; holder: THREE.Group; piece: THREE.Group; home: THREE.Vector3; spin: number; hover: boolean; tag: THREE.Mesh }
+interface Item { p: Product; holder: THREE.Group; piece: THREE.Group; home: THREE.Vector3; spin: number; hover: boolean; tag: THREE.Mesh; hq: boolean }
 const items: Item[] = [];
 const interactiveRoots: THREE.Object3D[] = [];
 
@@ -84,7 +89,8 @@ function buildCases(cat: Catalog) {
     const fr = new THREE.LineSegments(new THREE.EdgesGeometry(gl.geometry), frameMat); fr.position.copy(gl.position); g.add(fr);
     const title = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.2), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: textTexture(768, 128, gg => { gg.textAlign = 'center'; gg.fillStyle = GOLD; gg.font = '400 64px Cinzel'; gg.fillText(c.title.toUpperCase(), 384, 80); }) }));
     title.position.set(0, 1.75, 0.0); g.add(title);
-    const spot = new THREE.PointLight(0xffe6c4, 5, 5, 2); spot.position.set(0, 2.2, 0.8); g.add(spot);
+    const spot = new THREE.PointLight(0xffe6c4, 5, 5, 2); spot.position.set(0, 2.2, 0.8); g.add(spot); pointFill.push(spot);
+    const sp = new THREE.SpotLight(0xfff0d8, 14, 5, 0.55, 0.7, 2); sp.position.set(0, 2.3, 0.7); sp.target.position.set(0, TOP, -0.04); g.add(sp, sp.target); spots.push(sp);
     const list = cat.products.filter(p => p.case === c.id), step = 1.7 / list.length;
     list.forEach((p, i) => {
       const x = -0.85 + step * (i + 0.5);
@@ -93,9 +99,10 @@ function buildCases(cat: Catalog) {
       piece.scale.setScalar(2.1); holder.add(piece);
       const bb = new THREE.Box3().setFromObject(piece); piece.position.y -= bb.min.y; // stand on the velvet
       const home = new THREE.Vector3(x, TOP + 0.005, -0.04); holder.position.copy(home); g.add(holder);
+      const sh = contactShadow(0.13); sh.position.set(x, TOP + 0.003, -0.04); g.add(sh); shadows.push(sh);
       const hit = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.06; holder.add(hit);
       const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.125), new THREE.MeshBasicMaterial({ map: tagTexture(p), toneMapped: false })); tag.position.set(x, TOP + 0.03, 0.2); tag.rotation.x = -1.0; g.add(tag);
-      const it: Item = { p, holder, piece, home, spin: i * 1.3, hover: false, tag };
+      const it: Item = { p, holder, piece, home, spin: i * 1.3, hover: false, tag, hq: false };
       holder.userData.select = () => selectItem(it); holder.userData.grab = holder; holder.userData.hover = (on: boolean) => { it.hover = on; };
       items.push(it); interactiveRoots.push(holder);
     });
@@ -171,15 +178,16 @@ const detail = new Panel(0.62, 0.46, 744, (g, p) => {
 });
 detail.mesh.position.set(0.62, 1.2, -0.85); detail.mesh.rotation.y = -0.4; rig.add(detail.mesh);
 
-const nav = new Panel(0.56, 0.18, 672, (g, p) => {
-  p.background(g, 672, 216);
+const nav = new Panel(0.56, 0.26, 672, (g, p) => {
+  p.background(g, 672, 312);
   p.button(18, 40, 130, 136, '◀', () => go(stop - 1), { enabled: stop > 0, size: 54 });
   p.button(524, 40, 130, 136, '▶', () => go(stop + 1), { enabled: stop < STOPS.length - 1, size: 54 });
   g.textAlign = 'center'; g.fillStyle = GOLD; g.font = '400 36px Cinzel'; g.fillText((stop + 1) + ' / ' + STOPS.length, 336, 78);
   g.fillStyle = CREAM; g.font = 'italic 400 34px "Playfair Display"'; g.fillText(STOPS[stop].name, 336, 130);
   g.fillStyle = 'rgba(245,240,232,.6)'; g.font = '400 22px Outfit'; g.fillText(fpsText, 336, 170);
+  p.button(176, 210, 320, 74, look.real ? 'Realistic: ON' : 'Basic look', () => setReal(!look.real), { active: look.real, size: 26 });
 });
-nav.mesh.position.set(0, 0.95, -0.65); nav.mesh.rotation.x = -0.75; rig.add(nav.mesh);
+nav.mesh.position.set(0, 0.92, -0.62); nav.mesh.rotation.x = -0.75; rig.add(nav.mesh);
 
 // ---------- DOM (phone / desktop) ----------
 const card = $('card');
@@ -193,6 +201,8 @@ function domCard() {
   ($('buy') as HTMLButtonElement).disabled = p.stock <= 0; $('buy').onclick = () => buy(p); $('close').onclick = () => select(null);
 }
 function updateNav() { $('stopname').textContent = (stop + 1) + '/' + STOPS.length + ' · ' + STOPS[stop].name; nav.redraw(); }
+const lk = $('look'); const lsync = () => { lk.textContent = look.real ? 'Realistic: on' : 'Realistic: off'; };
+lk.onclick = () => setReal(!look.real); onLookChange(() => { lsync(); applyLook(); nav.redraw(); }); lsync();
 $('prev').onclick = () => go(stop - 1); $('next').onclick = () => go(stop + 1);
 addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(stop + 1); else if (e.key === 'ArrowLeft') go(stop - 1); else if (e.key === 'Escape') select(null); });
 
@@ -213,6 +223,7 @@ function frame() {
   if (!xr) camera.rotation.set(-pitch, -yaw, 0, 'YXZ');
   for (const it of items) {
     const sel = selected === it, held = pointers.isHeld(it.holder);
+    const want = sel || held; if (want !== it.hq) { it.hq = want; setGemQuality(it.piece, want); } // heavy glass gem only on the selected / held piece
     if (!held) { it.holder.rotation.y += dt * (sel ? 1.2 : 0.35); const s = sel ? 1.5 : it.hover ? 1.2 : 1; it.holder.scale.setScalar(THREE.MathUtils.lerp(it.holder.scale.x, s, 0.2)); it.holder.position.y = it.home.y + (sel ? 0.04 + Math.sin(t * 2) * 0.01 : 0); }
   }
   if (designRing) designRing.rotation.y += dt * 0.6;
@@ -224,15 +235,15 @@ function frame() {
 }
 
 async function boot() {
-  cat = await loadCatalog();
+  cat = await loadCatalog(); envs = await makeEnvs(renderer, BASE);
   buildRoom(); buildCases(cat); buildDesign(cat);
   pointers = new Pointers(renderer, scene, camera, rig, canvas);
   pointers.targets = [...interactiveRoots, detail.mesh, nav.mesh];
-  placeRig(0); updateNav();
+  applyLook(); placeRig(0); updateNav();
   const host = $('xrbtns');
   await addXrButton(renderer, 'immersive-vr', 'Enter VR', host, () => { select(null); }, () => { rig.position.y = 0; });
   renderer.setAnimationLoop(frame);
   document.body.classList.add('ready');
-  W.__store = { items: items.length, stops: STOPS.length, go, select: (i: number) => selectItem(items[i]), buy: () => selected && buy(selected.p), get selected() { return selected?.p.sku ?? null; }, get stop() { return stop; }, renderer, detail, nav };
+  W.__store = { look, setReal, hqCount: () => items.filter(i => i.hq).length, items: items.length, stops: STOPS.length, go, select: (i: number) => selectItem(items[i]), buy: () => selected && buy(selected.p), get selected() { return selected?.p.sku ?? null; }, get stop() { return stop; }, renderer, detail, nav };
 }
 boot().catch(e => { console.error(e); W.__showError?.('Could not start the showroom.', (e && (e as Error).stack) || String(e)); });

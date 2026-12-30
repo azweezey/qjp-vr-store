@@ -34,7 +34,12 @@ const [pop] = await Promise.all([p.context().waitForEvent('page', { timeout: 800
 ok('Buy opens checkout page with sku', pop && /checkout\/\?sku=QJP-N-001/.test(pop.url()), pop ? pop.url() : 'no popup');
 ok('Enter VR button requests immersive-vr', await (async () => { await p.click('.xrbtn'); return (await p.evaluate(() => window.__xr)).some(x => x.m === 'immersive-vr'); })());
 const drawCalls = await p.evaluate(() => __store.renderer.info.render.calls + ' calls, ' + __store.renderer.info.render.triangles + ' tris');
-console.log('render stats:', drawCalls); await p.close();
+console.log('render stats:', drawCalls);
+await p.evaluate(() => __store.select(0)); await p.waitForTimeout(600);
+ok('showroom: heavy gem on at most the selected piece', (await p.evaluate(() => __store.hqCount())) === 1);
+await p.evaluate(() => __store.select(0)); await p.evaluate(() => __store.setReal(false)); await p.waitForTimeout(300);
+ok('showroom realism toggle flips', (await p.evaluate(() => __store.look.real)) === false);
+await p.close();
 // customizer
 p = await open('customizer/', true); await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 60000 });
 await p.waitForTimeout(600); await p.screenshot({ path: out + '/cust-default.png' });
@@ -47,6 +52,10 @@ const [pop2] = await Promise.all([p.context().waitForEvent('page', { timeout: 80
 ok('customizer Buy opens checkout with options', pop2 && /metal=rose/.test(pop2.url()) && /gem=ruby/.test(pop2.url()), pop2 ? pop2.url() : 'none');
 const btns = await p.locator('.xrbtn').allTextContents(); ok('MR + VR buttons present', btns.length === 2, btns.join(' | '));
 await p.click('.xrbtn >> text=Enter MR'); ok('Enter MR requests immersive-ar', (await p.evaluate(() => window.__xr)).some(x => x.m === 'immersive-ar'));
+// realism: toggle flips look + transmissive gem only in Real mode
+const lk = await p.evaluate(async () => { const a = __cust.look.real, tx = () => { let t = 0; __cust.ring.traverse(o => { if (o.name === 'gem') t = o.material.transmission; }); return t; }; const real = tx(); __cust.setReal(false); const b = __cust.look.real, basic = tx(); __cust.setReal(true); return { a, b, real, basic }; });
+ok('customizer realism toggle (real: glass gem, basic: opaque gem)', lk.a === true && lk.b === false && lk.real === 1 && lk.basic === 0, JSON.stringify(lk));
+await p.click('#look'); ok('DOM toggle button flips look', (await p.evaluate(() => __cust.look.real)) === false && (await p.textContent('#look')).includes('off'));
 await p.close();
 ok('no console/page errors', rep.errors.length === 0, rep.errors.join(' || '));
 ok('no failed requests', rep.failed.length === 0, rep.failed.join(' || '));

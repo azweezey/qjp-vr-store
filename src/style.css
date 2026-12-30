@@ -39,3 +39,4 @@ body.plain { overflow: auto; display: grid; place-items: center; min-height: 100
 .opts button.on { background: var(--gold); color: var(--night); } #size { width: 100%; accent-color: #f5c56b; }
 .total { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; } #price { font: 400 30px Cinzel, serif; color: var(--gold); }
 .cpanel .fine2 { font-size: 11px; opacity: .6; margin: 6px 0 0; } body.in-xr .cpanel { display: none; } .xrbtns.cx { bottom: auto; top: 56px; }
+.stops #look { width: auto; height: 30px; padding: 0 12px; font: 600 11px Outfit, sans-serif; letter-spacing: 0; }

@@ -2,34 +2,50 @@
 // Units are metres at "display scale" (a ring is ~6 cm across so it reads in a case or in your hand).
 import * as THREE from 'three';
 import type { Gem, Metal } from './products';
+import { metalMat, gemMat, look } from './materials';
+export { metalMat, gemMat };
 
-const METAL: Record<Metal, number> = { gold: 0xffc94d, rose: 0xe8a98f, silver: 0xe6e8ec };
-const GEM: Record<Gem, number> = { diamond: 0xe8f6ff, sapphire: 0x2457e6, ruby: 0xd0143c, emerald: 0x12a85a };
-const metalCache = new Map<Metal, THREE.MeshStandardMaterial>();
-const gemCache = new Map<Gem, THREE.MeshPhysicalMaterial>();
-export const metalMat = (m: Metal) => { let x = metalCache.get(m); if (!x) { x = new THREE.MeshStandardMaterial({ color: METAL[m], roughness: 0.18, metalness: 1 }); metalCache.set(m, x); } return x; };
-export const gemMat = (g: Gem) => { let x = gemCache.get(g); if (!x) { x = new THREE.MeshPhysicalMaterial({ color: GEM[g], roughness: 0.02, metalness: 0.1, envMapIntensity: 2.4, clearcoat: 1, flatShading: true }); gemCache.set(g, x); } return x; };
-
-// A brilliant-ish cut: pavilion point, girdle, crown, flat table. 8 sides + flat shading = cheap and sparkly.
-const gemGeo = new THREE.LatheGeometry([[0, -0.62], [0.78, 0], [0.82, 0.06], [0.52, 0.3], [0, 0.3]].map(([x, y]) => new THREE.Vector2(x, y)), 8);
+// Brilliant-ish round cut: culet, pavilion (two tiers), girdle, crown (two tiers), flat table. 16 sides + flat shading = facets that flash.
+const gemGeo = new THREE.LatheGeometry([[0, -0.62], [0.42, -0.3], [0.8, -0.02], [0.82, 0.03], [0.7, 0.14], [0.52, 0.3], [0, 0.3]].map(([x, y]) => new THREE.Vector2(x, y)), 16);
 const stick = (r0: number, r1: number, h: number) => new THREE.CylinderGeometry(r0, r1, h, 8);
 
-function gem(g: Gem, r: number): THREE.Mesh { const m = new THREE.Mesh(gemGeo, gemMat(g)); m.scale.setScalar(r); m.name = 'gem'; return m; }
+function gem(g: Gem, r: number): THREE.Mesh { const m = new THREE.Mesh(gemGeo, gemMat(g, false)); m.scale.setScalar(r); m.name = 'gem'; m.userData.gem = g; return m; }
+
+/** Swap every gem in a piece between the heavy glass material (hq) and the cheap one. Call for the held/selected piece only. */
+export function setGemQuality(o: THREE.Object3D, hq: boolean) {
+  o.traverse(c => { const m = c as THREE.Mesh; if (m.name === 'gem' && m.userData.gem) m.material = gemMat(m.userData.gem as Gem, hq); });
+}
+/** Re-apply materials after the real/basic switch (cheap: pieces are rebuilt by the pages anyway). */
+export const isReal = () => look.real;
 
 /** US ring size to inner radius in metres (display scale 3x real). */
 export const ringInnerRadius = (size: number) => ((11.63 + 0.8128 * size) / 2 / 1000) * 3;
 
+/** Comfort-fit band: a rounded-rectangle profile revolved around the finger axis (Z), so the edges are bevelled, not razor sharp. */
+function bandGeo(ri: number, thick = 0.0075, half = 0.0042, bevel = 0.0016): THREE.BufferGeometry {
+  const ro = ri + thick, pts: THREE.Vector2[] = [];
+  const corner = (cx: number, cy: number, a0: number) => { for (let i = 0; i <= 3; i++) { const a = a0 + (i / 3) * Math.PI / 2; pts.push(new THREE.Vector2(cx + Math.cos(a) * bevel, cy + Math.sin(a) * bevel)); } };
+  corner(ri + bevel, -half + bevel, Math.PI);          // inner, bottom
+  corner(ro - bevel, -half + bevel, -Math.PI / 2);     // outer, bottom
+  corner(ro - bevel, half - bevel, 0);                 // outer, top
+  corner(ri + bevel, half - bevel, Math.PI / 2);       // inner, top
+  pts.push(pts[0].clone());
+  const g = new THREE.LatheGeometry(pts, 72); g.rotateX(Math.PI / 2); g.computeVertexNormals(); return g;
+}
+
 export function buildRing(metal: Metal, g: Gem, size = 7): THREE.Group {
   const grp = new THREE.Group(), mm = metalMat(metal);
-  const ri = ringInnerRadius(size), tube = 0.0045;
-  const band = new THREE.Mesh(new THREE.TorusGeometry(ri + tube, tube, 12, 40), mm); band.name = 'band'; grp.add(band);
-  const top = ri + tube * 2;
-  const stone = gem(g, 0.0125); stone.position.y = top + 0.012; stone.name = 'gem'; grp.add(stone);
+  const ri = ringInnerRadius(size), ro = ri + 0.0075;
+  const band = new THREE.Mesh(bandGeo(ri), mm); band.name = 'band'; grp.add(band);
+  const stone = gem(g, 0.0125); stone.position.y = ro + 0.011; stone.name = 'gem'; grp.add(stone);
+  const basket = new THREE.Mesh(new THREE.TorusGeometry(0.0085, 0.0009, 6, 24), mm); basket.rotation.x = Math.PI / 2; basket.position.y = ro + 0.0045; grp.add(basket);
+  const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0075, 0.007, 12), mm); seat.position.y = ro + 0.001; grp.add(seat);
   for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 2 + Math.PI / 4, p = new THREE.Mesh(stick(0.0011, 0.0016, 0.02), mm);
-    p.position.set(Math.cos(a) * 0.0105, top + 0.008, Math.sin(a) * 0.0105); grp.add(p);
+    const a = i * Math.PI / 2 + Math.PI / 4, p = new THREE.Mesh(stick(0.0009, 0.0014, 0.0125), mm);
+    p.position.set(Math.cos(a) * 0.0102, ro + 0.0098, Math.sin(a) * 0.0102); p.rotation.set(-Math.sin(a) * 0.16, 0, Math.cos(a) * 0.16); grp.add(p);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0011, 8, 6), mm); tip.position.set(Math.cos(a) * 0.0088, ro + 0.0162, Math.sin(a) * 0.0088); grp.add(tip);
   }
-  grp.rotation.x = 0; return grp; // ring plane is XY, so it faces the viewer; stone is on top
+  return grp; // ring plane is XY, so it faces the viewer; stone is on top
 }
 
 export function buildPendant(metal: Metal, g: Gem): THREE.Group {
@@ -63,5 +79,5 @@ export function buildPiece(type: string, metal: Metal, g: Gem, size = 7): THREE.
 }
 
 export function disposeGroup(o: THREE.Object3D) {
-  o.traverse(c => { const m = c as THREE.Mesh; if (m.geometry && m.geometry !== gemGeo) m.geometry.dispose(); });
+  o.traverse(c => { const m = c as THREE.Mesh; if (m.geometry && m.geometry !== gemGeo && m.name !== "band-shared") m.geometry.dispose(); });
 }
