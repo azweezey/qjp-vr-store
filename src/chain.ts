@@ -9,6 +9,7 @@ import { buildChain, type ChainBuild } from './chainbuild';
 import { look, setReal, onLookChange, makeEnvs, contactShadow, type Envs } from './materials';
 import { Panel, drawQR, wrap, GOLD, CREAM } from './ui';
 import { addXrButton, Pointers } from './xr';
+import { fitView } from './fitview';
 
 const $ = (id: string) => document.getElementById(id)!;
 const W = window as unknown as { __booted?: boolean; __showError?: (t: string, d?: string) => void; __chain?: unknown };
@@ -28,8 +29,6 @@ function applyLook() {
 }
 const rig = new THREE.Group(); scene.add(rig);
 const camera = new THREE.PerspectiveCamera(50, 1, 0.02, 40); camera.position.set(0, 1.3, 0.1); rig.add(camera);
-const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
-resize(); addEventListener('resize', resize);
 
 const stand = new THREE.Group(); stand.position.set(0, 0, -0.8); scene.add(stand);
 const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.9, 32), new THREE.MeshStandardMaterial({ color: 0x1b1b22, roughness: 0.35, metalness: 0.2 })); ped.position.y = 0.45; stand.add(ped);
@@ -44,6 +43,7 @@ const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 1.2, 6), 
 const HOME = holder.position.clone(), DISPLAY = 1.3;
 
 const controls = new OrbitControls(camera, canvas); controls.target.set(0, 1.2, -0.8); controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 0.3; controls.maxDistance = 1.5; controls.update();
+const frameOn = fitView(renderer, camera, controls);
 
 let cat!: Catalog, built: ChainBuild | null = null, qrMode = false, note = '';
 const state: ChainConfig = { lengthIn: 20, widthMm: 6, metal: 'gold14', finish: 'polished', build: 'hollow' };
@@ -66,6 +66,7 @@ function rebuild() {
   built = buildChain(E(), state); built.group.scale.setScalar(DISPLAY); built.group.position.y = 0; swing.add(built.group);
   // the loop's top (clasp) sits at the holder origin, so shift the group down by the loop radius
   built.group.position.y = -built.radiusM * DISPLAY; holder.position.y = Math.max(HOME.y, 0.95 + built.radiusM * 2 * DISPLAY + 0.04);
+  const r = built.radiusM * DISPLAY; if (!renderer.xr.isPresenting) frameOn(new THREE.Vector3(0, holder.position.y - r, -0.8), r + 0.012);
 }
 function buy() { if (renderer.xr.isPresenting) { qrMode = true; panel.redraw(); } else window.open(url(), '_blank', 'noopener'); }
 function set(k: Key, v: string | number) {
@@ -143,7 +144,7 @@ async function boot() {
   initDom(); rebuild(); sync();
   const host = $('xrbtns');
   const start = (ar: boolean) => () => { scene.background = ar ? null : BG; renderer.setClearAlpha(ar ? 0 : 1); };
-  const end = () => { scene.background = BG; renderer.setClearAlpha(1); };
+  const end = () => { scene.background = BG; renderer.setClearAlpha(1); rebuild(); }; // rebuild re-frames a length picked in the headset
   await addXrButton(renderer, 'immersive-ar', 'Enter MR (Quest 3)', host, start(true), end);
   await addXrButton(renderer, 'immersive-vr', 'Enter VR', host, start(false), end);
   renderer.setAnimationLoop(frame); document.body.classList.add('ready');

@@ -25,7 +25,7 @@ Three separate things, same as the ring:
 - Quest: Enter VR, point + trigger (or pinch) on a piece or button, squeeze to pick a piece up (release returns it), thumbstick left/right to change stops.
 
 ## Dev
-`npm ci && npm run build && npm run preview` then `node scripts/verify.mjs http://127.0.0.1:4331/qjp-vr-store/` (headless checks + screenshots in `proof/`).
+`npm ci && npm run build && npm run preview` then `node scripts/verify.mjs http://127.0.0.1:4331/qjp-vr-store/` (headless checks + screenshots in `proof/`). `node scripts/phone-check.mjs <url>` checks that the menu never covers the ring or chain (framing lives in `src/fitview.ts`).
 
 ## Credits
 HDRI: Poly Haven `studio_small_09` 1k (CC0).

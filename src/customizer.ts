@@ -10,6 +10,7 @@ import { buildEngineRing } from './ringbuild';
 import { look, setReal, onLookChange, makeEnvs, contactShadow, type Envs } from './materials';
 import { Panel, drawQR, wrap, GOLD, CREAM } from './ui';
 import { addXrButton, Pointers } from './xr';
+import { fitView } from './fitview';
 
 const $ = (id: string) => document.getElementById(id)!;
 const W = window as unknown as { __booted?: boolean; __showError?: (t: string, d?: string) => void; __cust?: unknown };
@@ -30,8 +31,6 @@ function applyLook() {
 }
 const rig = new THREE.Group(); scene.add(rig);
 const camera = new THREE.PerspectiveCamera(50, 1, 0.02, 40); camera.position.set(0, 1.25, 0.1); rig.add(camera);
-const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
-resize(); addEventListener('resize', resize);
 
 const stand = new THREE.Group(); stand.position.set(0, 0, -0.8); scene.add(stand);
 const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.9, 32), new THREE.MeshStandardMaterial({ color: 0x1b1b22, roughness: 0.35, metalness: 0.2 })); ped.position.y = 0.45; stand.add(ped);
@@ -41,7 +40,8 @@ const holder = new THREE.Group(); const HOME = new THREE.Vector3(0, 1.02, 0); ho
 const hit = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); holder.add(hit);
 holder.userData.grab = holder;
 
-const controls = new OrbitControls(camera, canvas); controls.target.set(0, 0.9, -0.8); controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 0.25; controls.maxDistance = 1.2; controls.update();
+const controls = new OrbitControls(camera, canvas); controls.target.set(0, 1.14, -0.8); controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 0.25; controls.maxDistance = 1.2; controls.update();
+const frameOn = fitView(renderer, camera, controls);
 
 let cat!: Catalog, ring: THREE.Group | null = null, qrMode = false, note = '';
 const state: RingConfig = { band: 'classic', setting: 'prong', cut: 'round', stone: 'diamond', metal: 'gold14', finish: 'polished', size: 7 };
@@ -61,9 +61,11 @@ const FIELDS: { key: Key; title: string; opts: () => [string, string][] }[] = [
 ];
 const sizes = () => { const s = E().sizes, a: number[] = []; for (let v = s.min; v <= s.max + 1e-9; v += s.step) a.push(v); return a; };
 
+let framed = false;
 function rebuild() {
   if (ring) { holder.remove(ring); disposeGroup(ring); }
   ring = buildEngineRing(E(), state); setGemQuality(ring, true); holder.add(ring);
+  if (!framed) { framed = true; holder.updateWorldMatrix(true, true); const s = new THREE.Box3().setFromObject(ring).getBoundingSphere(new THREE.Sphere()); frameOn(s.center, s.radius * 1.1); } // once: a bigger size should look bigger
 }
 function buy() { if (renderer.xr.isPresenting) { qrMode = true; panel.redraw(); } else window.open(url(), '_blank', 'noopener'); }
 function set(k: Key, v: string | number) {
